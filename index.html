@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#162438">
+  <title>پیشنهاد فیلم برای شما | MovieLens</title>
+  <style>
+    :root{--ink:#17263b;--muted:#64748b;--blue:#2563eb;--line:#e4eaf2}*{box-sizing:border-box}
+    body{margin:0;background:#f4f7fb;color:var(--ink);font-family:Tahoma,"Segoe UI",sans-serif}
+    header{padding:42px 18px 34px;background:linear-gradient(130deg,#142438,#1e4975);color:white}
+    .wrap{width:min(920px,calc(100% - 32px));margin:auto}h1{font-size:clamp(25px,5vw,36px);margin:0 0 9px}header p{margin:0;color:#d9e8f7}
+    main{padding:24px 0 50px}.search{display:flex;gap:12px;align-items:end;background:white;border:1px solid var(--line);border-radius:18px;padding:18px;box-shadow:0 8px 24px #17263b0a}
+    label{display:grid;gap:8px;flex:1;font-weight:700}select,button{height:46px;border-radius:11px;font:inherit}select{padding:0 12px;border:1px solid #cbd5e1;background:white;color:var(--ink)}
+    button{border:0;background:var(--blue);color:white;font-weight:700;padding:0 22px;cursor:pointer}button:disabled{opacity:.55;cursor:wait}#status{min-height:26px;color:var(--muted);margin:18px 3px}
+    .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,270px),1fr));gap:13px}.movie{background:white;border:1px solid var(--line);border-radius:16px;padding:16px;box-shadow:0 6px 20px #17263b08}
+    .movie-top{display:flex;justify-content:space-between;gap:10px;align-items:start}.movie h2{font-size:17px;line-height:1.55;margin:0 0 7px}.rank{color:var(--blue);font-weight:700;white-space:nowrap}
+    .genres{color:var(--muted);font-size:13px;min-height:20px;margin:0 0 13px}.prob-label{display:flex;justify-content:space-between;color:#315b87;font-size:13px;margin-bottom:7px}
+    .track{height:8px;background:#e8eef6;border-radius:99px;overflow:hidden}.fill{height:100%;background:linear-gradient(90deg,#38bdf8,#2563eb);border-radius:99px}.note{font-size:12px;color:#77869b;margin-top:22px}
+    @media(max-width:560px){header{padding-top:30px}.search{display:grid}.search button{width:100%}.wrap{width:calc(100% - 24px)}}
+  </style>
+</head>
+<body>
+  <header><div class="wrap"><h1>پیشنهاد فیلم برای شما</h1><p>شناسهٔ کاربر را انتخاب کن تا پیشنهادهای شخصی‌سازی‌شده را ببینی.</p></div></header>
+  <main class="wrap">
+    <section class="search" aria-label="انتخاب کاربر">
+      <label for="user">شناسهٔ کاربر
+        <select id="user"><option value="">در حال بارگذاری فهرست کاربران…</option></select>
+      </label>
+      <button id="submit" type="button" disabled>نمایش پیشنهادها</button>
+    </section>
+    <p id="status" role="status">برای دیدن ۱۰ فیلم پیشنهادی، یک کاربر را انتخاب کن.</p>
+    <section id="results" class="grid" aria-live="polite"></section>
+    <p class="note">امتیاز هر فیلم برآورد مدل از احتمال پسندیدن آن است و تضمین سلیقهٔ کاربر نیست.</p>
+  </main>
+  <script>
+    const userSelect=document.getElementById("user"),button=document.getElementById("submit");
+    const statusLine=document.getElementById("status"),results=document.getElementById("results");
+    async function loadUsers(){try{const response=await fetch("./data/users.json");if(!response.ok)throw new Error("فهرست کاربران بارگذاری نشد.");
+      const data=await response.json();userSelect.replaceChildren(new Option("یک کاربر انتخاب کن",""));
+      data.users.forEach(user=>{const option=document.createElement("option");option.value=user.user_id;option.textContent="کاربر "+user.user_id+" — "+user.history_ratings+" امتیاز در سابقه";userSelect.appendChild(option)});button.disabled=false;
+    }catch(error){userSelect.replaceChildren(new Option("بارگذاری ناموفق بود",""));statusLine.textContent=error.message}}
+    function renderMovies(movies){results.replaceChildren();movies.forEach((movie,index)=>{const card=document.createElement("article");card.className="movie";
+      const top=document.createElement("div");top.className="movie-top";const title=document.createElement("h2");title.textContent=movie.title;
+      const rank=document.createElement("span");rank.className="rank";rank.textContent="#"+(index+1);top.append(title,rank);
+      const genres=document.createElement("p");genres.className="genres";genres.textContent=movie.genres||"ژانر ثبت نشده";
+      const label=document.createElement("div");label.className="prob-label";const desc=document.createElement("span");desc.textContent="احتمال پسندیدن";
+      const percent=document.createElement("span");percent.textContent=Math.round(movie.probability*100)+"٪";label.append(desc,percent);
+      const track=document.createElement("div");track.className="track";const fill=document.createElement("div");fill.className="fill";fill.style.width=Math.max(0,Math.min(100,movie.probability*100))+"%";track.append(fill);
+      card.append(top,genres,label,track);results.append(card)})}
+    async function recommend(){const userId=userSelect.value;if(!userId)return;button.disabled=true;results.replaceChildren();statusLine.textContent="پیشنهادها در حال بارگذاری‌اند…";
+      try{const response=await fetch("./data/users/"+encodeURIComponent(userId)+".json");const data=await response.json();if(!response.ok)throw new Error("پیشنهادها در دسترس نیستند.");
+        renderMovies(data.recommendations);statusLine.textContent="۱۰ پیشنهاد برای کاربر "+data.user_id+" آماده شد.";
+      }catch(error){statusLine.textContent=error.message}finally{button.disabled=false}}
+    button.addEventListener("click",recommend);userSelect.addEventListener("change",recommend);loadUsers();
+  </script>
+</body>
+</html>
+
