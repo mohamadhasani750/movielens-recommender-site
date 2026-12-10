@@ -49,8 +49,10 @@
       const track=document.createElement("div");track.className="track";const fill=document.createElement("div");fill.className="fill";fill.style.width=Math.max(0,Math.min(100,movie.probability*100))+"%";track.append(fill);
       card.append(top,genres,label,track);results.append(card)})}
     async function recommend(){const userId=userSelect.value;if(!userId)return;button.disabled=true;results.replaceChildren();statusLine.textContent="پیشنهادها در حال بارگذاری‌اند…";
-      try{const response=await fetch("./data/users/"+encodeURIComponent(userId)+".json");const data=await response.json();if(!response.ok)throw new Error("پیشنهادها در دسترس نیستند.");
-        renderMovies(data.recommendations);statusLine.textContent="۱۰ پیشنهاد برای کاربر "+data.user_id+" آماده شد.";
+      const shard=String(Math.floor((Number(userId)-1)/50)+1).padStart(2,"0");
+      const response=await fetch("./data/recommendations/"+shard+".json");const data=await response.json();if(!response.ok)throw new Error("Recommendations are not available.");
+      const user=data.users.find(item=>item.user_id===Number(userId));if(!user)throw new Error("No recommendations found for that user.");
+      renderMovies(user.recommendations);statusLine.textContent="10 recommendations for user "+user.user_id+" are ready.";
       }catch(error){statusLine.textContent=error.message}finally{button.disabled=false}}
     button.addEventListener("click",recommend);userSelect.addEventListener("change",recommend);loadUsers();
   </script>
